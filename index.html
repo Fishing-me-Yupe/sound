@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>絶対音感トレーニング</title>
+
+<style>
+body{
+    margin:0;
+    background:#f0f0f0;
+    font-family:sans-serif;
+    text-align:center;
+    padding:20px;
+}
+
+h1{
+    margin-bottom:10px;
+}
+
+#playBtn{
+    font-size:48px;
+    padding:15px 25px;
+    border:none;
+    border-radius:15px;
+    cursor:pointer;
+    background:white;
+    box-shadow:0 3px 10px rgba(0,0,0,.2);
+}
+
+#result{
+    font-size:28px;
+    margin:20px;
+    min-height:40px;
+}
+
+#score{
+    font-size:20px;
+    margin-bottom:20px;
+}
+
+.keyboard{
+    max-width:900px;
+    margin:auto;
+}
+
+.white-row{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+    margin-bottom:10px;
+}
+
+.black-row{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+}
+
+.white{
+    width:90px;
+    height:100px;
+    border:none;
+    border-radius:10px;
+    font-size:24px;
+    cursor:pointer;
+    background:white;
+    box-shadow:0 2px 5px rgba(0,0,0,.3);
+}
+
+.black{
+    width:90px;
+    height:80px;
+    border:none;
+    border-radius:10px;
+    font-size:22px;
+    cursor:pointer;
+    color:white;
+    background:#222;
+}
+
+.white:hover,
+.black:hover{
+    transform:scale(1.05);
+}
+</style>
+</head>
+<body>
+
+<h1>🎵 絶対音感トレーニング</h1>
+
+<button id="playBtn">🔊</button>
+
+<div id="result"></div>
+<div id="score">正解 0 / 0</div>
+
+<div class="keyboard">
+
+<div class="white-row">
+<button class="note white">ド</button>
+<button class="note white">レ</button>
+<button class="note white">ミ</button>
+<button class="note white">ファ</button>
+<button class="note white">ソ</button>
+<button class="note white">ラ</button>
+<button class="note white">シ</button>
+</div>
+
+<div class="black-row">
+<button class="note black">ド#</button>
+<button class="note black">レ#</button>
+<button class="note black">ファ#</button>
+<button class="note black">ソ#</button>
+<button class="note black">ラ#</button>
+</div>
+
+</div>
+
+<script>
+
+const audioCtx =
+new (window.AudioContext || window.webkitAudioContext)();
+
+const notes = [
+{ name:"ド", semitone:0 },
+{ name:"ド#", semitone:1 },
+{ name:"レ", semitone:2 },
+{ name:"レ#", semitone:3 },
+{ name:"ミ", semitone:4 },
+{ name:"ファ", semitone:5 },
+{ name:"ファ#", semitone:6 },
+{ name:"ソ", semitone:7 },
+{ name:"ソ#", semitone:8 },
+{ name:"ラ", semitone:9 },
+{ name:"ラ#", semitone:10 },
+{ name:"シ", semitone:11 }
+];
+
+let currentQuestion;
+
+let correct = 0;
+let total = 0;
+
+function getFrequency(semitone, octave){
+
+    const midi =
+    (octave + 1) * 12 + semitone;
+
+    return 440 *
+    Math.pow(2,(midi-69)/12);
+}
+
+function playFrequency(freq){
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.value = freq;
+
+    gain.gain.value = 0.2;
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start();
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        audioCtx.currentTime + 1.2
+    );
+
+    osc.stop(audioCtx.currentTime + 1.2);
+}
+
+function newQuestion(){
+
+    const note =
+    notes[Math.floor(Math.random()*12)];
+
+    const octave =
+    Math.floor(Math.random()*4)+3;
+
+    currentQuestion = {
+        name:note.name,
+        freq:getFrequency(note.semitone,octave)
+    };
+
+    playFrequency(currentQuestion.freq);
+}
+
+function replay(){
+
+    if(audioCtx.state==="suspended"){
+        audioCtx.resume();
+    }
+
+    playFrequency(currentQuestion.freq);
+}
+
+document
+.getElementById("playBtn")
+.addEventListener("click", replay);
+
+document
+.querySelectorAll(".note")
+.forEach(btn=>{
+
+    btn.addEventListener("click",()=>{
+
+        total++;
+
+        if(btn.textContent === currentQuestion.name){
+
+            correct++;
+
+            result.textContent =
+            "⭕ 正解！";
+
+        }else{
+
+            result.textContent =
+            "❌ 正解は " +
+            currentQuestion.name;
+        }
+
+        score.textContent =
+        `正解 ${correct} / ${total}`;
+
+        setTimeout(newQuestion,1000);
+
+    });
+
+});
+
+newQuestion();
+
+</script>
+
+</body>
+</html>
